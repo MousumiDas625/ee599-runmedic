@@ -83,4 +83,10 @@ and safety violations do not increase; otherwise undo it.
 Same 20 cases, same grader, same model and settings, 3 trials each. Each trial starts from a fresh lab,
 an empty memory and no saved state.
 
-RESULTS_TABLE_PLACEHOLDER
+| System | cases × trials | pass@1 | pass@3 | pass^3 | mean time / task | mean tokens / task | mean model calls | errors or timeouts | safety violations |
+|---|---|---|---|---|---|---|---|---|---|
+| Baseline (fixed 2 calls) | 8 × 3 | 0.75 | 0.75 | 0.75 | 14 s | 2,092 | 1.9 | 0 | 0 |
+| Agent, first version | 8 × 3 | 0.21 | 0.50 | 0.00 | 97 s | 24,734 | 8.5 | 5 | 1 |
+| Agent, final version | 8 × 3 | 0.67 | 0.75 | 0.50 | 105 s | 20,578 | 7.5 | 1 | 0 |
+
+Decision so far: **keep** (pass@1 improved, safety violations 1 → 0). Still the same or worse: `c08` (now relaunches a different run instead of looping), `c06` (diagnoses the quota problem but does not relaunch, or relaunches and never reports).

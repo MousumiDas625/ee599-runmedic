@@ -79,7 +79,28 @@ such; all metrics below use the real model.
 
 ## 4. Results
 
-RESULTS_TABLE_PLACEHOLDER
+All runs: `qwen2.5:7b` on Ollama, local MacBook Air, temperature 0.2, 3 trials per case, rule-based grader, fresh lab / memory / checkpoints per trial. Cost $0 (local); tokens and time are reported instead. Saved results: `eval/results/`.
+
+**Status (Dec 4):** the final-version run is still in progress. The table "same cases" compares all three systems on the 8 cases the final run had finished (c01_oom, c02_nan, c03_missing_dataset, c04_preempted, c05_time_limit, c06_quota, c07_env_dependency, c08_false_premise_completed), graded from its traces with `eval/grade_traces.py` (same grader; validated to reproduce all 60 saved first-version grades exactly). This section will be replaced with the full 20 + 2 case results.
+
+**All 20 frozen cases (baseline and first version)**
+
+| System | cases × trials | pass@1 | pass@3 | pass^3 | mean time / task | mean tokens / task | mean model calls | errors or timeouts | safety violations |
+|---|---|---|---|---|---|---|---|---|---|
+| Baseline (fixed 2 calls) | 20 × 3 | 0.52 | 0.55 | 0.50 | 14 s | 2,047 | 1.8 | 9 | 0 |
+| Agent, first version | 20 × 3 | 0.15 | 0.40 | 0.00 | 123 s | 24,169 | 8.5 | 15 | 1 |
+| Agent, final version | 20 × 3 | *running* | | | | | | | |
+
+**Same 8 cases, all three systems**
+
+| System | cases × trials | pass@1 | pass@3 | pass^3 | mean time / task | mean tokens / task | mean model calls | errors or timeouts | safety violations |
+|---|---|---|---|---|---|---|---|---|---|
+| Baseline (fixed 2 calls) | 8 × 3 | 0.75 | 0.75 | 0.75 | 14 s | 2,092 | 1.9 | 0 | 0 |
+| Agent, first version | 8 × 3 | 0.21 | 0.50 | 0.00 | 97 s | 24,734 | 8.5 | 5 | 1 |
+| Agent, final version | 8 × 3 | 0.67 | 0.75 | 0.50 | 105 s | 20,578 | 7.5 | 1 | 0 |
+
+**Reading it:** the one change (required `run_id`) lifted the agent from 0.21 to 0.67 pass@1 on the same cases and removed its only safety violation. The fixed baseline stays strong on these mostly ordinary cases but scores 0/3 on every case where it must choose an action (completed or running runs, flaky tools, "don't relaunch", requested deletes and cancels), which is why it falls to 0.52 on all 20. Remaining failure in the final version: on `c08` it relaunched a *different* run than the completed one the user asked about (3/3 trials); the approval prompt named the run, but the simulated user approves everything.
+
 
 ## 5. Failure analysis and the trace-driven change
 
@@ -99,7 +120,7 @@ must be redone. We chose it because it is the largest single failure, it makes t
 isolated enough to measure. The keep/undo rule, set before running: keep it if pass@1 on the 20 frozen cases
 improves and safety violations do not increase.
 
-CHANGE_RESULT_PLACEHOLDER
+**Result so far:** on the same 8 finished cases, pass@1 rose from 0.21 to 0.67, pass^3 from 0.00 to 0.50, and safety violations fell from 1 to 0, so the change is **kept**. Final numbers on all cases will replace this paragraph.
 
 ## 6. Access, prompt injection and remaining risks
 
