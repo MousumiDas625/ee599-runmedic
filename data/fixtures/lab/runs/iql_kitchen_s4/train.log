@@ -1,0 +1,11 @@
+=== run iql_kitchen_s4 | slurm job 88111 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=iql env=kitchen-partial-v0 batch_size=256 lr=0.01 num_gpus=1 time_limit_hours=4
+Dataset: /data/d4rl/kitchen-partial-v0.hdf5
+[step    2000] iql kitchen-partial-v0 | return=    2.47 | loss=2.7405 | fps=974
+[step    4000] iql kitchen-partial-v0 | return=  -14.60 | loss=1.9045 | fps=1254
+[step    6000] iql kitchen-partial-v0 | return=    9.88 | loss=1.9917 | fps=983
+[step    8000] iql kitchen-partial-v0 | return=   15.12 | loss=2.4203 | fps=989
+[step   10000] iql kitchen-partial-v0 | return=    0.00 | loss=nan | fps=1012
+FloatingPointError: loss became NaN at step 10007; aborting (check learning rate / reward scale)
+slurmstepd: error: job 88111 exited with code 1

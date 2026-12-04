@@ -1,0 +1,11 @@
+algo: ppo
+env: Ant-v4
+seed: 4
+batch_size: 2048
+lr: 0.0003
+num_gpus: 1
+time_limit_hours: 8
+total_steps: 3000000
+dataset_path: null
+resume_from: null
+partition: gpu

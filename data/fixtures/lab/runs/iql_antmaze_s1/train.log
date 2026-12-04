@@ -1,0 +1,14 @@
+=== run iql_antmaze_s1 | slurm job 88102 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=iql env=antmaze-medium-play-v2 batch_size=256 lr=0.03 num_gpus=1 time_limit_hours=4
+Dataset: /data/d4rl/antmaze-medium-play-v2.hdf5
+[step    2000] iql antmaze-medium-play-v2 | return=  -13.38 | loss=1.2420 | fps=1267
+[step    4000] iql antmaze-medium-play-v2 | return=   -5.77 | loss=1.5284 | fps=1225
+[step    6000] iql antmaze-medium-play-v2 | return=   14.99 | loss=1.0804 | fps=1107
+[step    8000] iql antmaze-medium-play-v2 | return=    7.98 | loss=1.0453 | fps=1069
+[step   10000] iql antmaze-medium-play-v2 | return=    1.43 | loss=1.3723 | fps=1077
+[step   12000] iql antmaze-medium-play-v2 | return=    0.00 | loss=184233.1172 | fps=1104
+[step   14000] iql antmaze-medium-play-v2 | return=    0.00 | loss=nan | fps=1098
+WARNING: grad norm = inf at step 14012 (critic)
+FloatingPointError: loss became NaN at step 14012; aborting (check learning rate / reward scale)
+slurmstepd: error: job 88102 exited with code 1

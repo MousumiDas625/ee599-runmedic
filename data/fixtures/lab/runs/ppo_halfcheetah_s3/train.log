@@ -1,0 +1,12 @@
+=== run ppo_halfcheetah_s3 | slurm job 88101 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=ppo env=HalfCheetah-v4 batch_size=4096 lr=0.0003 num_gpus=1 time_limit_hours=4
+Dataset: (online env, no dataset)
+[step    2000] ppo HalfCheetah-v4 | return= -213.78 | loss=0.7085 | fps=1197
+[step    4000] ppo HalfCheetah-v4 | return= -142.01 | loss=0.5775 | fps=1055
+[step    6000] ppo HalfCheetah-v4 | return=  -71.08 | loss=0.6288 | fps=951
+Traceback (most recent call last):
+  File "train.py", line 212, in update
+    values = critic(obs_batch)
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 3.50 GiB. GPU 0 has a total capacity of 23.65 GiB of which 1.12 GiB is free. Process has 22.41 GiB memory in use.
+slurmstepd: error: job 88101 exited with code 1

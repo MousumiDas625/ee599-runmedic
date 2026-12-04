@@ -1,0 +1,11 @@
+algo: ppo
+env: HalfCheetah-v4
+seed: 3
+batch_size: 4096
+lr: 0.0003
+num_gpus: 1
+time_limit_hours: 4
+total_steps: 200000
+dataset_path: null
+resume_from: null
+partition: gpu

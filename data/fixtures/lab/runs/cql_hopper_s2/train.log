@@ -1,0 +1,12 @@
+=== run cql_hopper_s2 | slurm job 88105 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=cql env=hopper-medium-v2 batch_size=256 lr=0.0003 num_gpus=1 time_limit_hours=4
+Dataset: /data/d4rl/hopper-medium-v2.hdf5
+[step   25000] cql hopper-medium-v2 | return=  506.39 | loss=0.4591 | fps=929
+[step   50000] cql hopper-medium-v2 | return=  695.14 | loss=0.3129 | fps=1191
+[step   75000] cql hopper-medium-v2 | return=  914.67 | loss=0.2795 | fps=1150
+[step  100000] cql hopper-medium-v2 | return= 1091.33 | loss=0.3048 | fps=1221
+[step  125000] cql hopper-medium-v2 | return= 1291.26 | loss=0.1910 | fps=1187
+[step  150000] cql hopper-medium-v2 | return= 1497.59 | loss=0.1987 | fps=1299
+Saved checkpoint: checkpoints/step_150000.pt
+slurmstepd: error: *** JOB 88105 ON gpu-03 CANCELLED AT 2026-11-18T14:00:01 DUE TO TIME LIMIT ***

@@ -1,0 +1,3 @@
+=== run ppo_humanoid_s5 | slurm job 88106 ===
+sbatch: error: QOSMaxGRESPerUser: job requests gres/gpu:8 but per-user limit on partition 'gpu' is 4
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy

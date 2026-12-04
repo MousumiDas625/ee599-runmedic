@@ -1,0 +1,11 @@
+algo: sac
+env: walker2d-medium-v2
+seed: 0
+batch_size: 256
+lr: 0.0003
+num_gpus: 1
+time_limit_hours: 4
+total_steps: 200000
+dataset_path: /data/d4rl/walker2d-medium-v2.hdf
+resume_from: null
+partition: gpu

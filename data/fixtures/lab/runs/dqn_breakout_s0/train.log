@@ -1,0 +1,9 @@
+=== run dqn_breakout_s0 | slurm job 88107 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=dqn env=ALE/Breakout-v5 batch_size=32 lr=0.0001 num_gpus=1 time_limit_hours=4
+Dataset: (online env, no dataset)
+Traceback (most recent call last):
+  File "envs.py", line 9, in <module>
+    from gymnasium.envs.atari import AtariEnv
+ImportError: cannot import name 'AtariEnv' from 'gymnasium.envs.atari' (gymnasium 1.0.0 removed it; install ale-py and register envs with gym.register_envs(ale_py))
+slurmstepd: error: job 88107 exited with code 1

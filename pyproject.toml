@@ -1,0 +1,32 @@
+[project]
+name = "runmedic"
+version = "0.1.0"
+description = "RunMedic: an agent that diagnoses failed ML training runs and relaunches them after human approval (EE 599 project)"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=1.0",
+    "langgraph-checkpoint-sqlite>=3.0",
+    "langchain-core>=1.0",
+    "langchain-ollama>=1.0",
+    "langchain-mcp-adapters>=0.2",
+    "mcp>=1.20",
+    "pyyaml>=6",
+    "python-dotenv>=1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+runmedic = "runmedic.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["runmedic*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

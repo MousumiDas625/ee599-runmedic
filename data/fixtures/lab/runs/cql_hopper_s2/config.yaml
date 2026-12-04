@@ -1,0 +1,11 @@
+algo: cql
+env: hopper-medium-v2
+seed: 2
+batch_size: 256
+lr: 0.0003
+num_gpus: 1
+time_limit_hours: 4
+total_steps: 300000
+dataset_path: /data/d4rl/hopper-medium-v2.hdf5
+resume_from: null
+partition: gpu

@@ -1,0 +1,10 @@
+=== run sac_walker_s0 | slurm job 88103 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=sac env=walker2d-medium-v2 batch_size=256 lr=0.0003 num_gpus=1 time_limit_hours=4
+Dataset: /data/d4rl/walker2d-medium-v2.hdf
+Loading offline dataset ...
+Traceback (most recent call last):
+  File "data.py", line 41, in load_dataset
+    with h5py.File(path, 'r') as f:
+FileNotFoundError: [Errno 2] Unable to open file (name = '/data/d4rl/walker2d-medium-v2.hdf')
+slurmstepd: error: job 88103 exited with code 1

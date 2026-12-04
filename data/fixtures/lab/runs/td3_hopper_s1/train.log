@@ -1,0 +1,12 @@
+=== run td3_hopper_s1 | slurm job 88108 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=td3 env=Hopper-v4 batch_size=256 lr=0.0003 num_gpus=1 time_limit_hours=4
+Dataset: (online env, no dataset)
+[step   20000] td3 Hopper-v4 | return=  697.17 | loss=0.6937 | fps=959
+[step   40000] td3 Hopper-v4 | return= 1191.57 | loss=0.3523 | fps=1295
+[step   60000] td3 Hopper-v4 | return= 1711.15 | loss=0.3745 | fps=957
+[step   80000] td3 Hopper-v4 | return= 2210.31 | loss=0.3235 | fps=1142
+[step  100000] td3 Hopper-v4 | return= 2696.54 | loss=0.2542 | fps=1269
+Saved checkpoint: checkpoints/final.pt
+Training finished: 100000 steps, final eval return 2687.41
+slurmstepd: job 88108 completed with exit code 0

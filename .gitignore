@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+# runtime state (recreated by `runmedic reset`)
+workspace/
+state/
+traces/
+reports/
+.DS_Store
+v1_results_bundle.tgz

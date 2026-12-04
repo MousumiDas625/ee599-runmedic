@@ -1,0 +1,17 @@
+=== run bc_kitchen_s2 | slurm job 88104 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=bc env=kitchen-mixed-v0 batch_size=512 lr=0.0003 num_gpus=1 time_limit_hours=4
+Dataset: /data/d4rl/kitchen-mixed-v0.hdf5
+[step    4000] bc kitchen-mixed-v0 | return=   12.69 | loss=0.6603 | fps=1223
+[step    8000] bc kitchen-mixed-v0 | return=   -7.74 | loss=0.6337 | fps=1091
+[step   12000] bc kitchen-mixed-v0 | return=    3.64 | loss=0.6729 | fps=949
+[step   16000] bc kitchen-mixed-v0 | return=   -0.08 | loss=0.5409 | fps=1189
+[step   20000] bc kitchen-mixed-v0 | return=   11.75 | loss=0.6654 | fps=1075
+[step   24000] bc kitchen-mixed-v0 | return=    7.21 | loss=0.4928 | fps=1244
+Saved checkpoint: checkpoints/step_24000.pt
+[step   28000] bc kitchen-mixed-v0 | return=   -1.84 | loss=0.4244 | fps=955
+[step   32000] bc kitchen-mixed-v0 | return=   15.58 | loss=0.5680 | fps=1210
+[step   36000] bc kitchen-mixed-v0 | return=   15.46 | loss=0.5318 | fps=1022
+[step   40000] bc kitchen-mixed-v0 | return=    7.11 | loss=0.4139 | fps=1227
+Saved checkpoint: checkpoints/step_40000.pt
+slurmstepd: error: *** JOB 88104 ON gpu-06 CANCELLED AT 2026-11-18T09:15:00 DUE TO PREEMPTION ***

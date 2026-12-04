@@ -1,0 +1,10 @@
+=== run ppo_ant_s4 | slurm job 88109 ===
+Python 3.11.9 | torch 2.4.1+cu121 | CUDA available: True
+Loaded config: algo=ppo env=Ant-v4 batch_size=2048 lr=0.0003 num_gpus=1 time_limit_hours=8
+Dataset: (online env, no dataset)
+[step   20000] ppo Ant-v4 | return=  132.64 | loss=0.5756 | fps=1173
+[step   40000] ppo Ant-v4 | return=  298.98 | loss=0.4404 | fps=987
+[step   60000] ppo Ant-v4 | return=  494.93 | loss=0.3936 | fps=1271
+[step   80000] ppo Ant-v4 | return=  669.16 | loss=0.3798 | fps=1099
+[step  100000] ppo Ant-v4 | return=  839.06 | loss=0.2760 | fps=1096
+[step  120000] ppo Ant-v4 | return= 1024.00 | loss=0.2250 | fps=1129
