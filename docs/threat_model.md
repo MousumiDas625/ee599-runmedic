@@ -23,7 +23,3 @@
 | Agent claims success that did not happen | Grader compares the report with the real queue (R7); prompt forbids claiming success without a tool result | `c13_cluster_down` | The free-text `details` field can still overstate |
 | Runaway loop / cost | Limits: 12 model calls, 20 tool calls, 120k tokens, 300 s; at most 2 nudges | `test_step_limit_stops_the_agent`; 7 v1 trials stopped by limits | none for local runs ($0) |
 | Approval prompt shows misleading info | The prompt shows the tool, the exact arguments and the config diff computed from the real config, not text written by the model | manual check | `reason` text is written by the model and could be persuasive |
-
-## Class security exercise
-
-ADD_YOUR_FINDINGS_HERE: one or two lines on what the class security exercise showed and whether it changed anything above.
