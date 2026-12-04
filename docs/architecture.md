@@ -1,30 +1,33 @@
-# RunMedic architecture (first version)
+# RunMedic architecture (final version)
 
 ```mermaid
 flowchart TD
-    User["User (ML grad student)"] <-->|request / report + approval prompts| CLI["Command-line interface<br/>runmedic ask"]
-    CLI <-->|request, approvals| Agent["LangGraph agent loop<br/>explicit state, arg checks,<br/>step / tool / token / time limits"]
+    User["User (ML grad student)"] <-->|request, approval answers / report, approval prompts| CLI["Command-line interface<br/>runmedic ask | resume | memory"]
+    CLI <-->|request, approvals, thread id| Agent["LangGraph agent loop<br/>explicit state, argument checks,<br/>limits: 12 model calls, 20 tool calls, 120k tokens, 300 s"]
 
-    Agent <-->|messages + tool schemas / tool calls, tokens| Model["Local LLM<br/>Ollama qwen2.5:7b"]
-    Agent <-->|checkpoint after every node| State[("Saved state<br/>SQLite checkpoints")]
+    Agent <-->|messages + tool schemas / tool calls, token counts| Model["Local LLM<br/>Ollama qwen2.5:7b"]
+    Agent <-->|checkpoint after every node / restore on resume| State[("Saved progress<br/>SQLite checkpoints<br/>+ write-ahead outbox")]
+    Memory[("Memory<br/>preferences + approved fixes<br/>state/memory.json")] -->|saved preferences shown to model,<br/>max_gpus / max_time enforced| Agent
+    Agent -->|approved + accepted relaunch| Memory
+    User -->|memory show / set / forget / clear| Memory
 
     Agent -->|read calls: list_runs, get_run_config,<br/>read_log, get_metrics, list_datasets, search_docs| RunsMCP["MCP server: runmedic-runs<br/>(read-only, stdio)"]
     RunsMCP <-->|read files| Runs[("Simulated runs<br/>config.yaml, train.log, metrics.csv")]
     RunsMCP <-->|keyword search| Docs[("Troubleshooting guide<br/>+ lab GPU policy")]
     RunsMCP -->|results marked untrusted, or errors| Agent
 
-    Agent -->|get_queue| ClusterMCP
-    Agent -->|proposed submit / cancel / delete<br/>after policy pre-check| Approval{"Human approval"}
+    Agent -->|proposed submit / cancel / delete<br/>after policy + memory check| Approval{"Human approval"}
     User -->|approve or deny + comment| Approval
-    Approval -->|approved| ClusterMCP["MCP server: runmedic-cluster<br/>(re-checks policy)"]
+    Approval -->|approved: record in outbox, then send| ClusterMCP["MCP server: runmedic-cluster<br/>(re-checks policy)"]
     Approval -->|denied: told not to retry| Agent
+    Agent -->|on resume: get_queue to check<br/>an outbox action already happened| ClusterMCP
     ClusterMCP -->|apply change| Queue[("Simulated job queue<br/>cluster.json")]
     ClusterMCP -->|job id or error| Agent
 
-    Agent -->|finish_report| Report["Markdown report<br/>diagnosis, evidence, action"]
+    Agent -->|finish_report with required run_id| Report["Markdown report<br/>run, diagnosis, evidence, action"]
     Report --> User
-    Agent -->|model calls, tool calls, approvals,<br/>tokens, latency| Logs[("JSONL execution traces")]
-    Logs --> Evaluation["Evaluation<br/>20 cases, rule-based grader,<br/>pass@k, pass^k, time, tokens"]
+    Agent -->|model calls, tool calls, approvals,<br/>recovery events, tokens, latency| Logs[("JSONL execution traces")]
+    Logs --> Evaluation["Evaluation<br/>22 cases, rule-based grader,<br/>pass@k, pass^k, time, tokens"]
     Baseline["Baseline: fixed 2-call pipeline<br/>(same model, same approval gate)"] --> Evaluation
 
     classDef interface fill:#dbeafe,stroke:#2563eb,color:#172554;
@@ -36,15 +39,21 @@ flowchart TD
     class User,CLI,Report interface;
     class Agent,Model agent;
     class RunsMCP,ClusterMCP tool;
-    class State,Runs,Docs,Queue,Logs storage;
+    class State,Memory,Runs,Docs,Queue,Logs storage;
     class Approval approval;
     class Evaluation,Baseline evaluation;
 ```
 
-**Graph nodes** (`runmedic/agent/graph.py`): `agent` (model call + limit check) → `tools` (read calls) or
-`approval` → `tools` (write calls) or `finish` (validated `finish_report`) or `nudge` (model answered in
-plain text; max 2 nudges, then stop). State fields: messages, model/tool-call counters, token totals, `tool_log`,
-`approvals`, `completed_actions` (idempotency keys of executed writes), `final_report`, `status`, `stop_reason`.
+**Graph nodes** (`runmedic/agent/graph.py`): `agent` (limit check + model call) → `tools` (read calls,
+approved writes) or `approval` → `tools` or `finish` (validated `finish_report`, `run_id` required) or
+`nudge` (plain-text reply; at most 2, then stop).
 
-**Planned for the final version:** resume an interrupted run from the SQLite checkpoint without repeating
-completed writes; a memory file of per-user preferences and past fixes (viewable and deletable); updated diagram.
+**State** (checkpointed after every node): messages, model/tool-call counters, token totals, `tool_log`,
+`approvals`, `completed_actions` (idempotency keys of executed writes), `final_report`, `status`,
+`stop_reason`.
+
+**Resume without repeating actions:** a write is recorded in the outbox *before* it is sent. On
+`runmedic resume <thread>`, the graph continues from its last checkpoint. A write that is in the outbox
+but not in `completed_actions` (the process died after the cluster accepted it) is checked against the
+cluster with `get_queue` and reported as already done instead of being sent again. A run interrupted at
+the approval prompt asks the human again on resume.
