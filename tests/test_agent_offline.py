@@ -19,6 +19,7 @@ def env(tmp_path):
         ws = lab.reset_workspace(tmp_path / "ws", faults)
         s = Settings()
         s.trace_dir, s.report_dir = tmp_path / "traces", tmp_path / "reports"
+        s.memory_path, s.outbox_dir = tmp_path / "mem.json", tmp_path / "outbox"
         return ws, s
     return make
 

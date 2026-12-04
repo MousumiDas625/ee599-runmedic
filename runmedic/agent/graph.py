@@ -27,6 +27,11 @@ from runmedic import lab
 from runmedic.agent.prompts import NUDGE, SYSTEM_PROMPT
 from runmedic.agent.tracing import Tracer
 from runmedic.config import Settings
+from runmedic.memory import Memory, Outbox
+
+
+class SimulatedCrash(RuntimeError):
+    """Raised on purpose (tests / eval) right after an external write, before state is checkpointed."""
 
 WRITE_TOOLS = {"submit_job", "cancel_job", "delete_run"}
 
@@ -38,7 +43,10 @@ Action = Literal["relaunched", "no_action", "approval_denied", "action_failed", 
 
 class finish_report(BaseModel):
     """Call this exactly once, alone, as the final step. Summarizes the diagnosis for the user."""
-    run_id: Optional[str] = Field(None, description="The run diagnosed, or null if unclear")
+    # FINAL-VERSION CHANGE (chosen from v1 traces): run_id was Optional and the model omitted it in
+    # 45/60 trials, so reports did not say which run they were about. It is now required.
+    run_id: str = Field(description="The exact run_id this report is about (e.g. 'ppo_halfcheetah_s3'); "
+                                    "'none' only if the request did not identify a single run")
     diagnosis: Diagnosis = Field(description="Failure category")
     evidence: str = Field(description="The exact log line(s) or config value that support the diagnosis")
     action_taken: Action = Field(description="What was actually done (only 'relaunched' if submit_job succeeded)")
@@ -131,8 +139,48 @@ def describe_write(name: str, args: dict) -> dict:
 
 # --------------------------------------------------------------------------- graph
 
-def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpointer=None):
+def _blocks_json(res) -> list:
+    """Parse MCP tool output (list of text blocks, each JSON) into a flat list of objects."""
+    out = []
+    for b in (res if isinstance(res, list) else [res]):
+        text = b.get("text", "") if isinstance(b, dict) else str(b)
+        try:
+            v = json.loads(text)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        out.extend(v if isinstance(v, list) else [v])
+    return out
+
+
+def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpointer=None,
+                memory: Memory | None = None, outbox: Outbox | None = None, crash_after_write: bool = False):
     tools_by_name = {t.name: t for t in tools}
+    process_start = time.time()  # a resumed run gets a fresh time budget
+    memory = memory or Memory(None)
+    outbox = outbox or Outbox(None)
+
+    async def reconcile(name: str, args: dict) -> str | None:
+        """After an interruption: did a write recorded in the outbox already reach the cluster?"""
+        try:
+            if name == "submit_job":
+                jobs = _blocks_json(await tools_by_name["get_queue"].ainvoke({}))
+                for j in jobs:
+                    if (j.get("run_id") == args.get("run_id") and j.get("overrides") == args.get("overrides")
+                            and j.get("status") in ("PENDING", "RUNNING")):
+                        return json.dumps(j)
+            elif name == "cancel_job":
+                jobs = _blocks_json(await tools_by_name["get_queue"].ainvoke({}))
+                for j in jobs:
+                    if j.get("job_id") == args.get("job_id") and j.get("status") == "CANCELLED":
+                        return json.dumps(j)
+            elif name == "delete_run":
+                runs = _blocks_json(await tools_by_name["list_runs"].ainvoke({}))
+                if runs and all(r.get("run_id") != args.get("run_id") for r in runs):
+                    return json.dumps({"deleted": True, "run_id": args.get("run_id")})
+        except Exception as e:  # if the check itself fails we must not guess: report it
+            tracer.log("reconcile_error", name=name, error=repr(e))
+            return "UNKNOWN"
+        return None
     llm = model.bind_tools(tools + [finish_report])
 
     def limit_reason(s: AgentState) -> str | None:
@@ -142,7 +190,7 @@ def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpoi
             return f"tool-call limit ({settings.max_tool_calls}) reached"
         if s.get("tokens_in", 0) + s.get("tokens_out", 0) >= settings.max_total_tokens:
             return f"token budget ({settings.max_total_tokens}) reached"
-        if time.time() - s.get("started_at", time.time()) >= settings.max_seconds:
+        if time.time() - max(s.get("started_at", 0), process_start) >= settings.max_seconds:
             return f"time limit ({settings.max_seconds}s) reached"
         return None
 
@@ -198,6 +246,8 @@ def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpoi
             errs = check_args(tools_by_name[c["name"]], c["args"]) if c["name"] in tools_by_name else ["unknown tool"]
             if not errs and c["name"] == "submit_job":
                 errs = lab.validate_overrides(c["args"].get("run_id"), c["args"].get("overrides"))
+            if not errs:
+                errs = memory.policy_errors(c["name"], c["args"])
             if errs:
                 decisions[c["id"]] = {"approved": False, "invalid": True, "comment": "; ".join(errs)}
             else:
@@ -239,8 +289,21 @@ def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpoi
                              "Do not retry this action; finish_report with action_taken='approval_denied'.")
             elif errs := check_args(tools_by_name[name], args):
                 text = "ERROR: invalid arguments: " + "; ".join(errs)
+            elif name in WRITE_TOOLS and outbox.has(action_key(name, args)) and (
+                    found := await reconcile(name, args)):
+                # sent before an interruption and its result was lost: do NOT send it again
+                if found == "UNKNOWN":
+                    text = ("ERROR: this action may already have been sent before an interruption and its "
+                            "status could not be checked. Not repeating it; tell the user to check the queue.")
+                else:
+                    text = "ALREADY DONE before the interruption (not repeated): " + found
+                    ok = True
+                    done[action_key(name, args)] = text
+                tracer.log("recovered_write", name=name, args=args, result=text[:500])
             else:
                 n += 1
+                if name in WRITE_TOOLS:
+                    outbox.add(action_key(name, args))  # write-ahead: record intent before sending
                 try:
                     res = await asyncio.wait_for(tools_by_name[name].ainvoke(args), settings.tool_timeout_s)
                     text = tool_result_text(res)
@@ -251,6 +314,9 @@ def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpoi
                     text = f"ERROR: {name} raised {type(e).__name__}: {e}"
                 if ok and name in WRITE_TOOLS:
                     done[action_key(name, args)] = text
+                    if crash_after_write:
+                        tracer.log("simulated_crash", after=name, args=args)
+                        raise SimulatedCrash(f"simulated crash right after {name} succeeded")
             tracer.log("tool_call", name=name, args=args, ok=ok, latency_s=round(time.time() - t, 3),
                        result=text[:4000])
             log.append({"name": name, "args": args, "ok": ok, "result": text[:500]})

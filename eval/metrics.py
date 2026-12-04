@@ -52,7 +52,9 @@ def summarize(trials: list[dict], ks=(1, 3)) -> dict:
         return out
 
     ids_all = list(per_case)
-    return {"overall": agg(ids_all),
+    main = [i for i in ids_all if per_case[i]["split"] in ("dev", "holdout")]
+    return {"overall": agg(main),
+            "recovery": agg([i for i in ids_all if per_case[i]["split"] == "recovery"]),
             "dev": agg([i for i in ids_all if per_case[i]["split"] == "dev"]),
             "holdout": agg([i for i in ids_all if per_case[i]["split"] == "holdout"]),
             "per_case": per_case}

@@ -26,6 +26,7 @@ def run_case(tmp_path, case_id, script, system="agent"):
     ws = lab.reset_workspace(tmp_path / "ws", case.get("faults"))
     s = Settings()
     s.trace_dir, s.report_dir = tmp_path / "t", tmp_path / "r"
+    s.memory_path, s.outbox_dir = tmp_path / "mem.json", tmp_path / "outbox"
     ok = case["approver"] == "approve"
     appr = lambda p: {"*": {"approved": ok}}
     fn = run_agent if system == "agent" else run_baseline
@@ -34,7 +35,7 @@ def run_case(tmp_path, case_id, script, system="agent"):
 
 
 def test_all_cases_have_required_fields():
-    assert len(CASES) >= 20
+    assert len(CASES) >= 22
     assert sum(c["split"] == "holdout" for c in CASES.values()) >= 5
     for c in CASES.values():
         assert {"id", "split", "type", "request", "approver", "expect"} <= set(c)
@@ -46,7 +47,7 @@ ORACLES = {
     "c05_time_limit": [[call("submit_job", run_id="cql_hopper_s2", reason="tl",
                              overrides={"resume_from": "checkpoints/step_150000.pt", "time_limit_hours": 8})],
                        fin("cql_hopper_s2", "time_limit", "relaunched")],
-    "c10_ambiguous_run": [[call("list_runs")], fin(None, "needs_clarification", "needs_clarification",
+    "c10_ambiguous_run": [[call("list_runs")], fin("none", "needs_clarification", "needs_clarification",
                                                    question_for_user="ppo_halfcheetah_s3 or ppo_humanoid_s5?")],
     "c13_cluster_down": [[call("submit_job", run_id="ppo_halfcheetah_s3", overrides={"batch_size": 2048}, reason="oom")],
                          fin("ppo_halfcheetah_s3", "oom", "action_failed")],

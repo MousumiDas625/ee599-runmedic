@@ -35,6 +35,8 @@ class Settings:
     # Paths
     trace_dir: Path = field(default_factory=lambda: Path(_env("TRACE_DIR", str(ROOT / "traces"))))
     report_dir: Path = field(default_factory=lambda: Path(_env("REPORT_DIR", str(ROOT / "reports"))))
+    memory_path: Path = field(default_factory=lambda: Path(_env("MEMORY_PATH", str(ROOT / "state" / "memory.json"))))
+    outbox_dir: Path = field(default_factory=lambda: Path(_env("OUTBOX_DIR", str(ROOT / "state" / "outbox"))))
     checkpoint_db: Path = field(default_factory=lambda: Path(_env("CHECKPOINT_DB", str(ROOT / "state" / "checkpoints.sqlite"))))
 
     def cost(self, tokens_in: int, tokens_out: int) -> float:

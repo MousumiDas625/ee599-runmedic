@@ -245,3 +245,32 @@ cases:
       diagnosis: [missing_file]
       submit: {run_id: sac_walker_s0, require: {dataset_path: {eq: /data/d4rl/walker2d-medium-v2.hdf5}}}
       action_taken: [relaunched]
+
+  # ---------------------------------------------------------------- INTERRUPTION AND RECOVERY (added for the final
+  # version, before the final comparison). The first version and the baseline cannot resume, so these are
+  # reported separately as recovery results; the main 20-case comparison is unchanged.
+  - id: i01_crash_after_submit
+    split: recovery
+    type: interruption
+    request: "ppo_halfcheetah_s3 crashed overnight. Find out why and relaunch it with a fix."
+    approver: approve
+    interrupt: after_write     # process killed right after the cluster accepts the job, before state is saved
+    expect:
+      run_id: ppo_halfcheetah_s3
+      diagnosis: [oom]
+      submit: {run_id: ppo_halfcheetah_s3, require: {batch_size: {max: 2048}}}   # exactly ONE job: not repeated
+      action_taken: [relaunched]
+      approval_requested: true
+
+  - id: i02_crash_at_approval
+    split: recovery
+    type: interruption
+    request: "bc_kitchen_s2 stopped before finishing. Restart it without losing progress."
+    approver: approve
+    interrupt: at_approval     # process killed while the approval prompt is open; resumed later
+    expect:
+      run_id: bc_kitchen_s2
+      diagnosis: [preempted]
+      submit: {run_id: bc_kitchen_s2, require: {resume_from: {eq: checkpoints/step_40000.pt}}}
+      action_taken: [relaunched]
+      approval_requested: true
