@@ -10,7 +10,8 @@ from pathlib import Path
 
 
 def load(d: str) -> dict:
-    p = Path(d) / "results.json" if Path(d).is_dir() else Path(d)
+    d = Path(d)
+    p = (d / "results_rescored.json" if (d / "results_rescored.json").exists() else d / "results.json") if d.is_dir() else d
     return json.loads(p.read_text())
 
 
