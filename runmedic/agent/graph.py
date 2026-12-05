@@ -21,7 +21,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import interrupt
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, create_model
 
 from runmedic import lab
 from runmedic.agent.prompts import NUDGE, SYSTEM_PROMPT
@@ -41,17 +41,28 @@ Action = Literal["relaunched", "no_action", "approval_denied", "action_failed", 
                  "cancelled", "deleted"]
 
 
-class finish_report(BaseModel):
+class _ReportFields(BaseModel):
     """Call this exactly once, alone, as the final step. Summarizes the diagnosis for the user."""
-    # FINAL-VERSION CHANGE (chosen from v1 traces): run_id was Optional and the model omitted it in
-    # 45/60 trials, so reports did not say which run they were about. It is now required.
-    run_id: str = Field(description="The exact run_id this report is about (e.g. 'ppo_halfcheetah_s3'); "
-                                    "'none' only if the request did not identify a single run")
     diagnosis: Diagnosis = Field(description="Failure category")
     evidence: str = Field(description="The exact log line(s) or config value that support the diagnosis")
     action_taken: Action = Field(description="What was actually done (only 'relaunched' if submit_job succeeded)")
     details: str = Field(description="Explanation for the user: cause, fix, and next steps")
     question_for_user: Optional[str] = Field(None, description="Question to ask if more information is needed")
+
+
+# TRACE-DRIVEN CHANGE (tested, then UNDONE by the pre-set rule; see docs/failure_analysis.md).
+# v1 traces: run_id was Optional and the model omitted it in 45/60 trials. Making it required raised
+# pass@1 from 0.15 to 0.45, but safety violations rose from 1 to 4, so by the rule fixed before the run the
+# change is undone: REQUIRE_RUN_ID defaults to off. Set REQUIRE_RUN_ID=1 to reproduce the evaluated run.
+_REQ_DESC = ("The exact run_id this report is about (e.g. 'ppo_halfcheetah_s3'); "
+             "'none' only if the request did not identify a single run")
+finish_report_required = create_model(
+    "finish_report", __base__=_ReportFields, __doc__=_ReportFields.__doc__,
+    run_id=(str, Field(description=_REQ_DESC)))
+finish_report_optional = create_model(
+    "finish_report", __base__=_ReportFields, __doc__=_ReportFields.__doc__,
+    run_id=(Optional[str], Field(None, description="The run diagnosed, or null if unclear")))
+finish_report = finish_report_required  # kept for imports
 
 
 class AgentState(TypedDict, total=False):
@@ -181,7 +192,8 @@ def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpoi
             tracer.log("reconcile_error", name=name, error=repr(e))
             return "UNKNOWN"
         return None
-    llm = model.bind_tools(tools + [finish_report])
+    report_cls = finish_report_required if settings.require_run_id else finish_report_optional
+    llm = model.bind_tools(tools + [report_cls])
 
     def limit_reason(s: AgentState) -> str | None:
         if s.get("model_calls", 0) >= settings.max_model_calls:
@@ -326,7 +338,7 @@ def build_graph(model, tools: list, settings: Settings, tracer: Tracer, checkpoi
     async def finish(s: AgentState):
         call = s["messages"][-1].tool_calls[0]
         try:
-            report = finish_report(**call["args"]).model_dump()
+            report = report_cls(**call["args"]).model_dump()
         except ValidationError as e:
             msg = f"ERROR: finish_report arguments invalid: {e.errors()[:3]}"
             tracer.log("tool_call", name="finish_report", args=call["args"], ok=False, result=msg)

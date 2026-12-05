@@ -123,7 +123,7 @@ async def main_async(args) -> Path:
     settings.report_dir = run_dir / "reports"
     run_dir.mkdir(parents=True)
     meta = {"system": args.system, "tag": args.tag, "model": settings.model, "temperature": settings.temperature,
-            "num_ctx": settings.num_ctx, "trials_per_case": args.trials,
+            "num_ctx": settings.num_ctx, "trials_per_case": args.trials, "require_run_id": settings.require_run_id,
             "limits": {"max_model_calls": settings.max_model_calls, "max_tool_calls": settings.max_tool_calls,
                        "max_total_tokens": settings.max_total_tokens, "max_seconds": settings.max_seconds},
             "started": stamp, "cases": [c["id"] for c in cases]}

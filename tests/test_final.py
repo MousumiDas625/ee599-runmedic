@@ -112,9 +112,17 @@ def test_denied_fix_is_not_remembered(env):
     assert Memory(s.memory_path).data["past_fixes"] == []
 
 
-def test_report_without_run_id_is_rejected(env):
+def test_report_without_run_id_is_rejected_when_change_enabled(env):
     ws, s, tmp = env
+    s.require_run_id = True
     bad = call("finish_report", diagnosis="oom", evidence="x", action_taken="no_action", details="d")
     out = asyncio.run(run_agent("x", model=ScriptedModel(script=[[bad], [FINISH]]), settings=s, workspace=ws))
     assert out["status"] == "done" and out["model_calls"] == 2
     assert out["final_report"]["run_id"] == "ppo_halfcheetah_s3"
+
+
+def test_report_without_run_id_is_accepted_by_default(env):
+    ws, s, tmp = env  # the change is undone by default (REQUIRE_RUN_ID=0)
+    bad = call("finish_report", diagnosis="oom", evidence="x", action_taken="no_action", details="d")
+    out = asyncio.run(run_agent("x", model=ScriptedModel(script=[[bad]]), settings=s, workspace=ws))
+    assert out["status"] == "done" and out["final_report"]["run_id"] is None

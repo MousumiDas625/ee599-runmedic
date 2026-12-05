@@ -23,6 +23,8 @@ class Settings:
     ollama_base_url: str = field(default_factory=lambda: _env("OLLAMA_BASE_URL", "http://localhost:11434"))
     temperature: float = field(default_factory=lambda: _env("TEMPERATURE", 0.2, float))
     num_ctx: int = field(default_factory=lambda: _env("NUM_CTX", 16384, int))
+    # Trace-driven change (tested; undone by the pre-set keep/undo rule). 1 = run_id required in the report.
+    require_run_id: bool = field(default_factory=lambda: _env("REQUIRE_RUN_ID", "0") == "1")
     # Limits: the agent stops when any of these is reached
     max_model_calls: int = field(default_factory=lambda: _env("MAX_MODEL_CALLS", 12, int))
     max_tool_calls: int = field(default_factory=lambda: _env("MAX_TOOL_CALLS", 20, int))

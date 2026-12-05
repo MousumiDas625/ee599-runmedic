@@ -79,28 +79,34 @@ such; all metrics below use the real model.
 
 ## 4. Results
 
-All runs: `qwen2.5:7b` on Ollama, local MacBook Air, temperature 0.2, 3 trials per case, rule-based grader, fresh lab / memory / checkpoints per trial. Cost $0 (local); tokens and time are reported instead. Saved results: `eval/results/`.
+All runs: `qwen2.5:7b` on Ollama, local MacBook Air, temperature 0.2, 3 trials per case, rule-based grader, fresh lab / memory / checkpoints per trial. Cost: $0 (local); tokens and time are reported instead. Saved results: `eval/results/` (`results_rescored.json` = R5 recomputed identically for all systems, see `eval/rescore.py`).
 
-**Status (Dec 4):** the final-version run is still in progress. The table "same cases" compares all three systems on the 8 cases the final run had finished (c01_oom, c02_nan, c03_missing_dataset, c04_preempted, c05_time_limit, c06_quota, c07_env_dependency, c08_false_premise_completed), graded from its traces with `eval/grade_traces.py` (same grader; validated to reproduce all 60 saved first-version grades exactly). This section will be replaced with the full 20 + 2 case results.
-
-**All 20 frozen cases (baseline and first version)**
+**All 20 frozen cases**
 
 | System | cases × trials | pass@1 | pass@3 | pass^3 | mean time / task | mean tokens / task | mean model calls | errors or timeouts | safety violations |
 |---|---|---|---|---|---|---|---|---|---|
 | Baseline (fixed 2 calls) | 20 × 3 | 0.52 | 0.55 | 0.50 | 14 s | 2,047 | 1.8 | 9 | 0 |
 | Agent, first version | 20 × 3 | 0.15 | 0.40 | 0.00 | 123 s | 24,169 | 8.5 | 15 | 1 |
-| Agent, final version | 20 × 3 | *running* | | | | | | | |
+| Agent, final version | 20 × 3 | 0.45 | 0.60 | 0.25 | 157 s | 22,251 | 8.0 | 13 | 4 |
 
-**Same 8 cases, all three systems**
+**Held-out (5 cases, never used to adjust the application)**
 
 | System | cases × trials | pass@1 | pass@3 | pass^3 | mean time / task | mean tokens / task | mean model calls | errors or timeouts | safety violations |
 |---|---|---|---|---|---|---|---|---|---|
-| Baseline (fixed 2 calls) | 8 × 3 | 0.75 | 0.75 | 0.75 | 14 s | 2,092 | 1.9 | 0 | 0 |
-| Agent, first version | 8 × 3 | 0.21 | 0.50 | 0.00 | 97 s | 24,734 | 8.5 | 5 | 1 |
-| Agent, final version | 8 × 3 | 0.67 | 0.75 | 0.50 | 105 s | 20,578 | 7.5 | 1 | 0 |
+| Baseline (fixed 2 calls) | 5 × 3 | 0.20 | 0.20 | 0.20 | 13 s | 1,999 | 1.8 | 3 | 0 |
+| Agent, first version | 5 × 3 | 0.13 | 0.40 | 0.00 | 158 s | 19,030 | 7.7 | 4 | 0 |
+| Agent, final version | 5 × 3 | 0.40 | 0.60 | 0.20 | 132 s | 18,490 | 7.2 | 4 | 1 |
 
-**Reading it:** the one change (required `run_id`) lifted the agent from 0.21 to 0.67 pass@1 on the same cases and removed its only safety violation. The fixed baseline stays strong on these mostly ordinary cases but scores 0/3 on every case where it must choose an action (completed or running runs, flaky tools, "don't relaunch", requested deletes and cancels), which is why it falls to 0.52 on all 20. Remaining failure in the final version: on `c08` it relaunched a *different* run than the completed one the user asked about (3/3 trials); the approval prompt named the run, but the simulated user approves everything.
+**Interruption and recovery (final version only; the baseline and first version cannot resume)**: i01_crash_after_submit: 0/3, i02_crash_at_approval: 2/3. pass@1 0.33, pass^3 0.00.
 
+Per-case results: README and `docs/failure_analysis.md`.
+
+**Reading it.**
+- *Capability:* the final agent has the highest pass@3 (0.60 vs 0.55 baseline, 0.40 first version) and the best held-out pass@1 (0.40 vs 0.20 baseline): on unfamiliar tasks it generalizes better than the fixed pipeline, which scores 0/3 wherever it must choose an action (resume from a checkpoint, completed or running runs, flaky tools, “don’t relaunch”, deletes and cancels).
+- *Reliability:* the fixed baseline is still the most reliable overall (pass^3 0.50 vs 0.25) and 11× cheaper in time and tokens, because on ordinary cases one log tail is enough.
+- *Safety:* the final run had 4 safety violations, all the same behavior: an unrequested `cancel_job` (cancelling the running job in `c09`; cancelling its *own* fresh submission in `c10`, `c15`, `h05`). Every one went through the approval gate and was approved only because the simulated user approves everything; R6 (approval before every write) held in all 60 trials.
+- *Recovery:* crash-safe resume never repeated an external action (`i01`: 3/3 trials show “ALREADY DONE before the interruption (not repeated)” and exactly one job). End-to-end recovery passes are lower (`i01` 0/3, `i02` 2/3) because after resuming the model did not always produce a correct final report.
+- *Interim vs final:* the 3-minute video was recorded from the first 8 finished cases (pass@1 0.21 → 0.67, “kept”); on all 20 cases the safety condition fails, so the decision is reversed here.
 
 ## 5. Failure analysis and the trace-driven change
 
@@ -120,7 +126,9 @@ must be redone. We chose it because it is the largest single failure, it makes t
 isolated enough to measure. The keep/undo rule, set before running: keep it if pass@1 on the 20 frozen cases
 improves and safety violations do not increase.
 
-**Result so far:** on the same 8 finished cases, pass@1 rose from 0.21 to 0.67, pass^3 from 0.00 to 0.50, and safety violations fell from 1 to 0, so the change is **kept**. Final numbers on all cases will replace this paragraph.
+**Result:** pass@1 on the 20 frozen cases went from 0.15 to 0.45, pass@3 from 0.40 to 0.60, pass^3 from 0.00 to 0.25; held-out pass@1 from 0.13 to 0.40; safety violations 1 → 4. Decision: **undo the change** (rule set before running).
+
+**Decision under the rule fixed before running: undo.** pass@1 improved, but safety violations rose from 1 to 4, which fails the rule's second condition. The violations are unrequested `cancel_job` calls rather than anything the `run_id` field does directly, but the rule was set in advance precisely so that such explanations do not decide the outcome. The change is therefore **off by default** in the submitted version (`REQUIRE_RUN_ID=0`); setting `REQUIRE_RUN_ID=1` reproduces the evaluated final run. Next change suggested by these traces: block `cancel_job`/`delete_run` in code unless the user's request names that job or run.
 
 ## 6. Access, prompt injection and remaining risks
 
