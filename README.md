@@ -2,7 +2,7 @@
 
 EE 599 Agentic Application Project (Fall 2026), final version · Mousumi Das
 
-**Video (3 min):** VIDEO_LINK_PLACEHOLDER ·
+**Video (3 min):** [https://youtu.be/NOO5xYpjjJE](https://youtu.be/NOO5xYpjjJE) ·
 Report: [REPORT.md](REPORT.md) · Plan: [PLAN.md](PLAN.md) · Architecture: [docs/architecture.md](docs/architecture.md) ·
 Failure analysis: [docs/failure_analysis.md](docs/failure_analysis.md) · Threat model: [docs/threat_model.md](docs/threat_model.md)
 

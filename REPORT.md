@@ -1,7 +1,7 @@
 # RunMedic: diagnosing and relaunching failed ML training runs with an approval-gated agent
 
 **EE 599 Agentic Application Project · Final report · Mousumi Das · December 2026**
-Repository: https://github.com/MousumiDas625/ee599-runmedic · Video: VIDEO_LINK_PLACEHOLDER
+Repository: https://github.com/MousumiDas625/ee599-runmedic · Video: [https://youtu.be/NOO5xYpjjJE](https://youtu.be/NOO5xYpjjJE)
 
 ## 1. User, task and why it needs an agent
 
