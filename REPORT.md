@@ -149,7 +149,7 @@ al.'s pass@k; the MCP Python SDK's FastMCP pattern. **What is different.** A new
 runs, 9 failure types, troubleshooting guide, GPU policy); split read-only and approval-gated MCP servers; policy
 checked before asking and again on the server; a write-ahead outbox for crash-safe resume; a memory rule limited
 to user preferences and approved fixes; fault injection for tool failures; a rule-based grader on the final queue
-state. **What I contributed and tested.** All code in `runmedic/`, `eval/`, `scripts/`, `tests/`. The 39 offline
+state. **What I contributed and tested.** All code in `runmedic/`, `eval/`, `scripts/`, `tests/`. The 40 offline
 tests and the 22-case evaluation demonstrate approval, denial, policy rejection, retries, limits, crash recovery
 without duplicate actions, memory enforcement and deletion, and injection resistance.
 
@@ -157,7 +157,7 @@ without duplicate actions, memory enforcement and deletion, and injection resist
 
 - **Models used:** `qwen2.5:7b` via Ollama (agent and baseline), local. Claude (Anthropic) assisted with code and
   documentation.
-- **How I tested:** 39 offline pytest tests with a scripted model; full evaluation with the real model (22 cases × 3
+- **How I tested:** 40 offline pytest tests with a scripted model; full evaluation with the real model (22 cases × 3
   trials final; 20 × 3 first version and baseline).
 - **Known failure:** the agent can switch to a different run than the one named and repeat an invalid call until the
   step limit (`c08`).

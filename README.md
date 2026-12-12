@@ -70,7 +70,7 @@ runmedic memory clear                 # delete everything
 ## Tests and evaluation
 
 ```bash
-pytest                                                                   # 39 offline tests (scripted model, no LLM)
+pytest                                                                   # 40 offline tests (scripted model, no LLM)
 python eval/run_eval.py --system baseline --trials 3 --tag baseline      # ~15 min
 python eval/run_eval.py --system agent    --trials 3 --tag final_agent   # ~90 min on a MacBook Air
 python eval/compare.py eval/results/v1_baseline_* eval/results/v1_agent_* eval/results/final_agent_*
@@ -236,7 +236,7 @@ could be persuasive. Full table: [docs/threat_model.md](docs/threat_model.md).
 
 - **Models used:** `qwen2.5:7b` via Ollama (agent and baseline), run locally on a MacBook Air. Claude
   (Anthropic) helped write code and documentation.
-- **How I tested:** 39 offline pytest tests with a scripted model; the full evaluation with the real model:
+- **How I tested:** 40 offline pytest tests with a scripted model; the full evaluation with the real model:
   22 cases × 3 trials for the final agent, 20 × 3 for the first version and the baseline.
 - **Known failure or limitation:** the 7B model sometimes switches to a different run than the one the user
   named and repeats the same invalid tool call until the step limit (e.g. `c08`, see
