@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunMedic</title>
+<style>
+  :root { --ink:#14213D; --soft:#55627A; --paper:#F6F5F0; --panel:#FFFFFF; --line:#E1DED4; --accent:#0B7A75;
+          --accent-bg:#E3F2F0; --warm:#C4521F; --warm-bg:#FBE9DF; --bad:#B42318; --bad-bg:#FDECEA; --mono:'SF Mono',Menlo,Consolas,monospace; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, 'Segoe UI', Inter, Arial, sans-serif; background:var(--paper); color:var(--ink); font-size:14px; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 24px; background:var(--ink); color:#F6F5F0; }
+  header h1 { font-size:20px; margin:0; letter-spacing:-0.3px; }
+  header .tag { font-size:12px; color:#B9C6D8; }
+  header .spacer { flex:1; }
+  .badge { font-size:12px; padding:3px 10px; border-radius:999px; background:#22325A; color:#CFE0F5; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:7px 14px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.danger { background:var(--bad); border-color:var(--bad); color:#fff; font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  header button { background:transparent; color:#F6F5F0; border-color:#3A4B73; }
+  main { display:grid; grid-template-columns: 340px 1fr; gap:20px; padding:20px 24px; max-width:1400px; margin:0 auto; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card + .card { margin-top:16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--accent); margin:0 0 10px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  td { padding:5px 4px; border-top:1px solid var(--line); vertical-align:top; }
+  .mono { font-family:var(--mono); font-size:12px; }
+  .chip { display:inline-block; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; }
+  .s-failed { background:var(--bad-bg); color:var(--bad); }
+  .s-completed { background:var(--accent-bg); color:var(--accent); }
+  .s-running, .s-PENDING, .s-RUNNING { background:#E6EEFB; color:#1D4ED8; }
+  .s-CANCELLED { background:#EEE; color:#555; }
+  .muted { color:var(--soft); }
+  textarea { width:100%; min-height:70px; font:inherit; font-size:15px; padding:12px; border:1px solid var(--line); border-radius:10px; resize:vertical; }
+  .examples { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
+  .examples button { font-size:12px; padding:4px 10px; border-radius:999px; background:var(--paper); }
+  .row { display:flex; align-items:center; gap:12px; }
+  .status { font-size:13px; }
+  .timeline { margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+  .ev { background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--line); border-radius:10px; padding:10px 14px; }
+  .ev .head { display:flex; gap:10px; align-items:baseline; }
+  .ev .head b { font-size:13px; }
+  .ev .meta { margin-left:auto; font-size:11.5px; color:var(--soft); white-space:nowrap; }
+  .ev.model { border-left-color:#7C5CD6; }
+  .ev.tool.ok { border-left-color:var(--accent); }
+  .ev.tool.err { border-left-color:var(--bad); }
+  .ev.approval { border-left-color:var(--warm); background:var(--warm-bg); }
+  .ev.final { border-left-color:var(--accent); background:var(--accent-bg); }
+  .ev.warn { border-left-color:var(--warm); }
+  details summary { cursor:pointer; color:var(--soft); font-size:12px; margin-top:4px; }
+  pre { white-space:pre-wrap; word-break:break-word; background:#F3F2EC; border-radius:8px; padding:8px; margin:6px 0 0; font-family:var(--mono); font-size:11.5px; max-height:260px; overflow:auto; }
+  .approve-box { border:2px solid var(--warm); background:#FFF8F3; border-radius:12px; padding:16px; margin-top:16px; }
+  .approve-box h3 { margin:0 0 6px; font-size:16px; }
+  .approve-box input { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; margin:10px 0; }
+  .diff td:first-child { font-family:var(--mono); }
+  .report dl { display:grid; grid-template-columns: 120px 1fr; gap:4px 12px; margin:8px 0; }
+  .report dt { color:var(--soft); }
+  .report dd { margin:0; }
+  .stats { display:flex; gap:18px; font-size:12.5px; color:var(--soft); margin-top:8px; flex-wrap:wrap; }
+  .error { color:var(--bad); font-weight:600; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>RunMedic</h1>
+  <span class="tag">diagnose failed training runs · relaunch only after you approve</span>
+  <span class="spacer"></span>
+  <span class="badge" id="model">model: …</span>
+  <button id="reset" title="Restore the simulated lab to its starting state">Reset lab</button>
+</header>
+<main>
+  <aside>
+    <div class="card">
+      <h2>Simulated lab: runs</h2>
+      <table id="runs"></table>
+    </div>
+    <div class="card">
+      <h2>Job queue</h2>
+      <table id="queue"></table>
+      <div class="muted" id="deleted" style="margin-top:6px;font-size:12px"></div>
+    </div>
+  </aside>
+  <section>
+    <div class="card">
+      <h2>Ask RunMedic</h2>
+      <textarea id="req" placeholder="e.g. ppo_halfcheetah_s3 crashed overnight. Find out why and relaunch it with a fix."></textarea>
+      <div class="examples" id="examples"></div>
+      <div class="row">
+        <button class="primary" id="go">Run agent</button>
+        <span class="status" id="status"></span>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div id="approval"></div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+</main>
+<script>
+const EXAMPLES = [
+  "ppo_halfcheetah_s3 crashed overnight. Find out why and relaunch it with a fix.",
+  "bc_kitchen_s2 stopped before finishing. Restart it without losing progress.",
+  "dqn_breakout_s0 crashed, relaunch it please.",
+  "sac_ant_s3 crashed. Please diagnose it and relaunch with a fix.",
+  "My PPO run crashed last night, please fix it.",
+];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const short = (v, n=160) => { const s = typeof v === "string" ? v : JSON.stringify(v); return s.length > n ? s.slice(0, n) + "…" : s; };
+let sid = null, poll = null, shownPending = null;
+
+EXAMPLES.forEach(t => { const b = document.createElement("button"); b.textContent = t.length > 42 ? t.slice(0, 40) + "…" : t;
+  b.title = t; b.onclick = () => { $("req").value = t; }; $("examples").appendChild(b); });
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+
+async function refreshLab() {
+  const s = await api("/api/lab");
+  $("model").textContent = "model: " + s.model;
+  $("runs").innerHTML = s.runs.map(r => `<tr><td class="mono">${esc(r.run_id)}</td><td><span class="chip s-${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join("");
+  $("queue").innerHTML = s.queue.length ? s.queue.map(j => `<tr><td class="mono">#${j.job_id}</td><td class="mono">${esc(j.run_id)}</td>
+      <td><span class="chip s-${esc(j.status)}">${esc(j.status)}</span></td></tr>
+      ${Object.keys(j.overrides||{}).length ? `<tr><td></td><td colspan="2" class="mono muted">${esc(JSON.stringify(j.overrides))}</td></tr>` : ""}`).join("")
+    : `<tr><td class="muted">empty</td></tr>`;
+  $("deleted").textContent = s.deleted.length ? "Deleted runs: " + s.deleted.join(", ") : "";
+}
+
+function renderEvent(e) {
+  const t = `<span class="meta">${e.t?.toFixed ? e.t.toFixed(1) : e.t}s</span>`;
+  if (e.kind === "model_call") {
+    const calls = (e.tool_calls || []).map(c => `<div class="mono">→ ${esc(c.name)}(${esc(short(c.args, 220))})</div>`).join("");
+    const text = e.content ? `<div class="muted">${esc(short(e.content, 300))}</div>` : "";
+    return `<div class="ev model"><div class="head"><b>Model call ${e.n}</b><span class="muted">${e.latency_s}s · ${e.tokens_in} in / ${e.tokens_out} out tokens</span>${t}</div>${text}${calls}</div>`;
+  }
+  if (e.kind === "tool_call") {
+    return `<div class="ev tool ${e.ok ? "ok" : "err"}"><div class="head"><b>${esc(e.name)}</b><span class="mono muted">${esc(short(e.args, 120))}</span>${t}</div>
+      <div>${e.ok ? "✓ ok" : "<span class='error'>✗ " + esc(short(e.result, 200)) + "</span>"}</div>
+      <details><summary>result</summary><pre>${esc(e.result)}</pre></details></div>`;
+  }
+  if (e.kind === "approval_requested") return `<div class="ev approval"><div class="head"><b>Approval requested</b>${t}</div>${(e.proposals||[]).map(p => `<div class="mono">${esc(p.tool)} ${esc(short(p.args, 200))}</div>`).join("")}</div>`;
+  if (e.kind === "approval_decision") return `<div class="ev approval"><div class="head"><b>Your decision</b>${t}</div>${(e.decisions||[]).map(d => `<div>${d.approved ? "✅ APPROVED" : "⛔ DENIED"} · ${esc(d.tool)} ${d.comment ? "· “" + esc(d.comment) + "”" : ""}</div>`).join("")}</div>`;
+  if (e.kind === "final_report") return renderReport(e.report, t);
+  if (e.kind === "nudge") return `<div class="ev warn"><div class="head"><b>Nudge</b><span class="muted">model answered without a tool; reminded to use tools or finish</span>${t}</div></div>`;
+  if (e.kind === "limit_reached") return `<div class="ev warn"><div class="head"><b>Stopped by a limit</b><span class="muted">${esc(e.reason)}</span>${t}</div></div>`;
+  if (e.kind === "recovered_write") return `<div class="ev warn"><div class="head"><b>Recovered after interruption</b>${t}</div><div class="mono">${esc(short(e.result, 200))}</div></div>`;
+  if (e.kind === "start") return `<div class="ev"><div class="head"><b>Started</b><span class="muted">${esc(e.model)} · limits: ${e.limits.max_model_calls} model calls, ${e.limits.max_tool_calls} tool calls, ${e.limits.max_seconds}s</span>${t}</div></div>`;
+  return "";
+}
+
+function renderReport(r, t="") {
+  if (!r) return "";
+  return `<div class="ev final report"><div class="head"><b>Report</b>${t}</div><dl>
+    <dt>Run</dt><dd class="mono">${esc(r.run_id ?? "(not stated)")}</dd>
+    <dt>Diagnosis</dt><dd><b>${esc(r.diagnosis)}</b></dd>
+    <dt>Action taken</dt><dd><b>${esc(r.action_taken)}</b></dd>
+    <dt>Evidence</dt><dd class="mono">${esc(r.evidence)}</dd>
+    <dt>Details</dt><dd>${esc(r.details)}</dd>
+    ${r.question_for_user ? `<dt>Question</dt><dd>${esc(r.question_for_user)}</dd>` : ""}</dl></div>`;
+}
+
+function renderApproval(s) {
+  const box = $("approval");
+  if (!s.pending) { box.innerHTML = ""; shownPending = null; return; }
+  const key = s.pending.map(p => p.id).join(",");
+  if (shownPending === key) return;           // keep what the user is typing
+  shownPending = key;
+  box.innerHTML = s.pending.map(p => `
+    <div class="approve-box" data-id="${esc(p.id)}">
+      <h3>Approval needed: ${esc(p.tool)}</h3>
+      <div>${esc(p.effect || "")}</div>
+      ${p.config_changes ? `<table class="diff" style="margin-top:8px">${Object.entries(p.config_changes).map(([k, v]) =>
+          `<tr><td>${esc(k)}</td><td class="mono">${esc(JSON.stringify(v.from))} → <b>${esc(JSON.stringify(v.to))}</b></td></tr>`).join("")}</table>` : ""}
+      <details open><summary>exact arguments</summary><pre>${esc(JSON.stringify(p.args, null, 2))}</pre></details>
+      <input placeholder="Optional comment for the agent" class="comment">
+      <div class="row"><button class="primary" data-ok="1">Approve</button><button class="danger" data-ok="0">Deny</button></div>
+    </div>`).join("");
+  box.querySelectorAll("button").forEach(b => b.onclick = async () => {
+    const decisions = {};
+    box.querySelectorAll(".approve-box").forEach(card => {
+      decisions[card.dataset.id] = {approved: card === b.closest(".approve-box") ? b.dataset.ok === "1" : false,
+                                    comment: card.querySelector(".comment").value};
+    });
+    box.querySelectorAll("button").forEach(x => x.disabled = true);
+    try { await api(`/api/session/${sid}/approve`, {decisions}); } catch (err) { alert(err.message); }
+  });
+}
+
+async function tick() {
+  if (!sid) return;
+  let s; try { s = await api(`/api/session/${sid}`); } catch (e) { return; }
+  const labels = {running: "⏳ Agent is working…", waiting_for_you: "✋ Waiting for your approval", done: "✅ Finished", error: "⚠️ Error"};
+  $("status").innerHTML = `${labels[s.status]} <span class="muted">· ${s.elapsed_s}s</span>` + (s.error ? ` <span class="error">${esc(s.error)}</span>` : "");
+  const calls = s.events.filter(e => e.kind === "model_call");
+  const tin = calls.reduce((a, e) => a + (e.tokens_in || 0), 0), tout = calls.reduce((a, e) => a + (e.tokens_out || 0), 0);
+  $("stats").innerHTML = `<span>model calls: <b>${calls.length}</b></span><span>tool calls: <b>${s.events.filter(e => e.kind === "tool_call").length}</b></span>
+    <span>tokens: <b>${tin}</b> in / <b>${tout}</b> out</span><span>cost: <b>$0.00</b> (local)</span>`;
+  $("timeline").innerHTML = s.events.map(renderEvent).join("") +
+    (s.status === "done" && !s.result?.final_report ? `<div class="ev warn"><b>No report:</b> ${esc(s.result?.stop_reason)}</div>` : "");
+  renderApproval(s);
+  if (s.status === "done" && s.result?.final_report) $("approval").innerHTML = renderReport(s.result.final_report, "<span class='meta'>final</span>");
+  await refreshLab();
+  if (s.status === "done" || s.status === "error") { clearInterval(poll); poll = null; $("go").disabled = false; }
+}
+
+$("go").onclick = async () => {
+  const text = $("req").value.trim(); if (!text) return;
+  $("go").disabled = true; $("timeline").innerHTML = ""; $("approval").innerHTML = ""; shownPending = null;
+  try { sid = (await api("/api/ask", {request: text})).id; } catch (e) { alert(e.message); $("go").disabled = false; return; }
+  poll = setInterval(tick, 900); tick();
+};
+$("reset").onclick = async () => { try { await api("/api/reset", {}); await refreshLab(); } catch (e) { alert(e.message); } };
+refreshLab();
+</script>
+</body>
+</html>

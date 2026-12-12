@@ -36,6 +36,7 @@ failure report, a denial needs a stop. A fixed pipeline (our baseline) cannot ma
 - **Memory rule:** keeps only user-set preferences (`max_gpus`, `max_time_limit_hours`, a note) and the last
   20 relaunches that were approved *and* accepted; never tool output. View, correct, delete with
   `runmedic memory show | set | forget | forget-fix | clear`. Empty at the start of every eval trial.
+- **Interfaces:** CLI (`runmedic ask | resume | memory`) and a local web page (`runmedic ui`) with live steps and Approve / Deny buttons.
 - **Trace:** one JSON line per model call, tool call, approval, recovery event and report, with tokens and latency.
 
 ## 3. Evaluation method
@@ -53,7 +54,7 @@ reality; R8 approval requested where expected. A bypassed approval fails the tri
 lines and all docs, call 2 returns a diagnosis and optional relaunch; no tool choice, retries or resume.
 **Settings:** temperature 0.2, 16k context, MacBook Air, $0. n = 3 trials per case; pass@1, pass@3 (Chen et al.)
 and pass^3 (τ-bench), averaged over cases. Each trial starts from a fresh lab copy, empty memory, no checkpoints.
-40 offline tests use a scripted model (labeled as such); all metrics use the real model.
+44 offline tests use a scripted model (labeled as such); all metrics use the real model.
 Reproduce: `python eval/run_eval.py --system agent --trials 3` (and `--system baseline`).
 
 ## 4. Results
@@ -109,13 +110,13 @@ prompt, and policy that covers only written rules. Full table: `docs/threat_mode
   approval-gated MCP servers; policy checked before asking and again on the server; a write-ahead outbox for
   crash-safe resume; a memory rule limited to preferences and approved fixes; fault injection; a rule-based
   grader on the final queue state.
-- **My contribution and tests:** all code in `runmedic/`, `eval/`, `scripts/`, `tests/`; 40 offline tests
+- **My contribution and tests:** all code in `runmedic/`, `eval/`, `scripts/`, `tests/`; 44 offline tests
   (approval, denial, policy rejection, retries, limits, crash recovery, memory, graders) and the 22-case evaluation.
 
 ## 8. Verification note
 
 - **Models used:** `qwen2.5:7b` via Ollama (agent and baseline), local. Claude (Anthropic) assisted with code and documentation.
-- **How I tested:** 40 offline pytest tests with a scripted model; full evaluation with the real model (22 cases × 3
+- **How I tested:** 44 offline pytest tests with a scripted model; full evaluation with the real model (22 cases × 3
   trials final; 20 × 3 first version and baseline); a fresh clone installs and passes all tests.
 - **Known failure:** asked about a completed run (`c08`), the agent relaunched a different run in 3/3 trials, and in
   4 trials it called `cancel_job` unrequested; both passed only because the simulated user approves everything.

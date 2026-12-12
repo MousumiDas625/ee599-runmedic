@@ -42,6 +42,13 @@ When the agent wants to submit, cancel or delete, it stops and shows the propose
 sent as a comment). The report is printed and saved in `reports/`; the full trace is in `traces/`.
 `runmedic baseline "<request>"` runs the fixed-pipeline baseline on the same request.
 
+**Web interface.** `runmedic ui` opens a local page (http://127.0.0.1:8599, this computer only) with the same
+agent: the simulated lab's runs and job queue on the left, a request box with examples, every model call and tool
+call as it happens, **Approve / Deny** buttons (with the exact config diff) whenever the agent proposes a change,
+and the final report. `Reset lab` restores the starting state.
+
+![RunMedic web interface](docs/ui.png)
+
 **Resume after an interruption.** Every run prints a thread id. If the run is interrupted (Ctrl-C, closed
 terminal, crash), continue it with `runmedic resume <thread_id>`; completed steps and external actions are
 not repeated. To see this on purpose:
@@ -70,7 +77,7 @@ runmedic memory clear                 # delete everything
 ## Tests and evaluation
 
 ```bash
-pytest                                                                   # 40 offline tests (scripted model, no LLM)
+pytest                                                                   # 44 offline tests (scripted model, no LLM)
 python eval/run_eval.py --system baseline --trials 3 --tag baseline      # ~15 min
 python eval/run_eval.py --system agent    --trials 3 --tag final_agent   # ~90 min on a MacBook Air
 python eval/compare.py eval/results/v1_baseline_* eval/results/v1_agent_* eval/results/final_agent_*
@@ -187,7 +194,8 @@ All runs: `qwen2.5:7b` on Ollama, local MacBook Air, temperature 0.2, 3 trials p
 | `runmedic/memory.py` | Memory rule and the write-ahead outbox |
 | `runmedic/agent/tracing.py` | JSONL execution traces (model calls, tool calls, approvals, recovery, tokens, time) |
 | `runmedic/baseline.py` | Fixed two-call baseline |
-| `runmedic/cli.py` | Command-line interface (`ask`, `resume`, `memory`, `baseline`, `reset`, `runs`) |
+| `runmedic/cli.py` | Command-line interface (`ask`, `resume`, `memory`, `baseline`, `reset`, `runs`, `ui`) |
+| `runmedic/web.py`, `runmedic/web_static/index.html` | Web interface (Starlette): same agent, approval by button |
 | `eval/` | Cases, grader, pass@k / pass^k metrics, runner (incl. crash + resume), comparison table, saved results and traces |
 | `scripts/build_fixtures.py` | Regenerates the simulated lab data |
 | `tests/` | Offline tests for tools, control logic, graders, resume and memory |
@@ -236,6 +244,6 @@ could be persuasive. Full table: [docs/threat_model.md](docs/threat_model.md).
 
 - **Models used:** `qwen2.5:7b` via Ollama (agent and baseline), run locally on a MacBook Air. Claude
   (Anthropic) helped write code and documentation.
-- **How I tested:** 40 offline pytest tests with a scripted model; the full evaluation with the real model:
+- **How I tested:** 44 offline pytest tests with a scripted model; the full evaluation with the real model:
   22 cases × 3 trials for the final agent, 20 × 3 for the first version and the baseline.
 - **Known failure or limitation:** asked about a completed run (`c08`), the final agent relaunched a *different* run in 3/3 trials, and in 4 trials it called `cancel_job` when nobody asked; both went through only because the simulated user approves everything (see [docs/failure_analysis.md](docs/failure_analysis.md)).

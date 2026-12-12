@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-    User["User (ML grad student)"] <-->|request, approval answers / report, approval prompts| CLI["Command-line interface<br/>runmedic ask | resume | memory"]
+    User["User (ML grad student)"] <-->|request, approval answers / report, approval prompts| CLI["CLI: runmedic ask | resume | memory<br/>Web UI: runmedic ui (Approve / Deny buttons)"]
     CLI <-->|request, approvals, thread id| Agent["LangGraph agent loop<br/>explicit state, argument checks,<br/>limits: 12 model calls, 20 tool calls, 120k tokens, 300 s"]
 
     Agent <-->|messages + tool schemas / tool calls, token counts| Model["Local LLM<br/>Ollama qwen2.5:7b"]

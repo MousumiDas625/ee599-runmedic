@@ -6,6 +6,7 @@
     runmedic baseline "ppo_halfcheetah_s3 crashed, fix it"
     runmedic resume <thread_id>          # continue an interrupted run (completed actions are not repeated)
     runmedic memory show | set KEY VALUE | forget KEY | forget-fix RUN_ID | clear
+    runmedic ui                          # web interface at http://127.0.0.1:8599
 """
 from __future__ import annotations
 
@@ -48,12 +49,19 @@ def main() -> None:
     p = sub.add_parser("resume", help="resume an interrupted run")
     p.add_argument("thread_id")
     p.add_argument("--auto-approve", action="store_true")
+    p = sub.add_parser("ui", help="open the web interface (http://127.0.0.1:8599)")
+    p.add_argument("--port", type=int, default=8599)
+    p.add_argument("--no-browser", action="store_true")
     p = sub.add_parser("memory", help="show, correct or delete what is remembered across runs")
     p.add_argument("action", choices=["show", "set", "forget", "forget-fix", "clear"])
     p.add_argument("key", nargs="?")
     p.add_argument("value", nargs="?")
     args = ap.parse_args()
 
+    if args.cmd == "ui":
+        from runmedic.web import serve
+        serve(args.port, open_browser=not args.no_browser)
+        return
     if args.cmd == "memory":
         from runmedic.memory import Memory
         m = Memory(Settings().memory_path)
