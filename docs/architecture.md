@@ -24,7 +24,7 @@ flowchart TD
     ClusterMCP -->|apply change| Queue[("Simulated job queue<br/>cluster.json")]
     ClusterMCP -->|job id or error| Agent
 
-    Agent -->|finish_report with required run_id| Report["Markdown report<br/>run, diagnosis, evidence, action"]
+    Agent -->|finish_report, schema-validated| Report["Markdown report<br/>run, diagnosis, evidence, action"]
     Report --> User
     Agent -->|model calls, tool calls, approvals,<br/>recovery events, tokens, latency| Logs[("JSONL execution traces")]
     Logs --> Evaluation["Evaluation<br/>22 cases, rule-based grader,<br/>pass@k, pass^k, time, tokens"]
@@ -45,7 +45,7 @@ flowchart TD
 ```
 
 **Graph nodes** (`runmedic/agent/graph.py`): `agent` (limit check + model call) → `tools` (read calls,
-approved writes) or `approval` → `tools` or `finish` (validated `finish_report`, `run_id` required) or
+approved writes) or `approval` → `tools` or `finish` (validated `finish_report`; `run_id` required only with `REQUIRE_RUN_ID=1`) or
 `nudge` (plain-text reply; at most 2, then stop).
 
 **State** (checkpointed after every node): messages, model/tool-call counters, token totals, `tool_log`,

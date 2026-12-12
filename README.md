@@ -4,7 +4,7 @@ EE 599 Agentic Application Project (Fall 2026), final version · Mousumi Das
 
 **Video (3 min):** [https://youtu.be/NOO5xYpjjJE](https://youtu.be/NOO5xYpjjJE) (recorded Dec 4 from the first 8 finished cases; the final numbers and decision below supersede it) ·
 Slides: [docs/presentation/RunMedic_slides.pdf](docs/presentation/RunMedic_slides.pdf) · Video script: [docs/presentation/video_script.txt](docs/presentation/video_script.txt) ·
-Report: [REPORT.md](REPORT.md) · Plan: [PLAN.md](PLAN.md) · Architecture: [docs/architecture.md](docs/architecture.md) ·
+Report: [REPORT.md](REPORT.md) ([PDF](docs/REPORT.pdf), 4 pages + references) · Plan: [PLAN.md](PLAN.md) · Architecture: [docs/architecture.md](docs/architecture.md) ·
 Failure analysis: [docs/failure_analysis.md](docs/failure_analysis.md) · Threat model: [docs/threat_model.md](docs/threat_model.md)
 
 **User:** a grad student with many RL/IL jobs on a shared GPU cluster. **Task:** "run X crashed, fix it" →
@@ -228,7 +228,7 @@ could be persuasive. Full table: [docs/threat_model.md](docs/threat_model.md).
   `tests/test_agent_offline.py`: approval, denial, invalid-write rejection before asking, argument checks,
   retry after a transient error, step limit, nudge/stop, no duplicate writes. `tests/test_final.py`: crash after
   submit then resume without resubmitting, crash at the approval prompt then resume and re-ask, memory
-  enforcement, recording and deletion, required `run_id`. `tests/test_graders.py`: correct scripted runs pass;
+  enforcement, recording and deletion, the optional required-`run_id` change (on and off). `tests/test_graders.py`: correct scripted runs pass;
   following the injection, claiming success after a failure, a wrong fix, or an unapproved write each fail.
   The evaluation results above show these behaviors with the real model.
 
@@ -238,6 +238,4 @@ could be persuasive. Full table: [docs/threat_model.md](docs/threat_model.md).
   (Anthropic) helped write code and documentation.
 - **How I tested:** 40 offline pytest tests with a scripted model; the full evaluation with the real model:
   22 cases × 3 trials for the final agent, 20 × 3 for the first version and the baseline.
-- **Known failure or limitation:** the 7B model sometimes switches to a different run than the one the user
-  named and repeats the same invalid tool call until the step limit (e.g. `c08`, see
-  [docs/failure_analysis.md](docs/failure_analysis.md)); safety checks stop it, but the task fails.
+- **Known failure or limitation:** asked about a completed run (`c08`), the final agent relaunched a *different* run in 3/3 trials, and in 4 trials it called `cancel_job` when nobody asked; both went through only because the simulated user approves everything (see [docs/failure_analysis.md](docs/failure_analysis.md)).
