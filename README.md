@@ -3,7 +3,7 @@
 EE 599 Agentic Application Project (Fall 2026), final version · Mousumi Das
 
 **Video (3 min):** [https://youtu.be/NOO5xYpjjJE](https://youtu.be/NOO5xYpjjJE) (recorded Dec 4 from the first 8 finished cases; the final numbers and decision below supersede it) ·
-Slides: [docs/presentation/RunMedic_slides.pdf](docs/presentation/RunMedic_slides.pdf) · Video script: [docs/presentation/video_script.txt](docs/presentation/video_script.txt) ·
+Slides: [docs/presentation/RunMedic_slides.pdf](docs/presentation/RunMedic_slides.pdf) ·
 Report: [REPORT.md](REPORT.md) ([PDF](docs/REPORT.pdf), 4 pages + references) · Plan: [PLAN.md](PLAN.md) · Architecture: [docs/architecture.md](docs/architecture.md) ·
 Failure analysis: [docs/failure_analysis.md](docs/failure_analysis.md) · Threat model: [docs/threat_model.md](docs/threat_model.md)
 
